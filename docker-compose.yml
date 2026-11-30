@@ -1,0 +1,16 @@
+services:
+  backend:
+    build: ./backend
+    image: task-manager-backend:latest
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    image: task-manager-frontend:latest
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "8081:8080"
+    depends_on:
+      - backend
