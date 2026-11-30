@@ -1,0 +1,124 @@
+<main class="container">
+  <header class="hero">
+    <div>
+      <h1>Task Manager</h1>
+      <p class="subtitle">
+        @if (tasks().length) {
+          {{ openCount() }} open · {{ doneCount() }} done
+        } @else {
+          Plan your work, one task at a time.
+        }
+      </p>
+    </div>
+    <div class="progress" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+      <span class="progress-value">{{ progress() }}%</span>
+      <div class="progress-track"><div class="progress-fill" [style.width.%]="progress()"></div></div>
+    </div>
+  </header>
+
+  <form class="card new-task" (ngSubmit)="add()">
+    <input
+      class="input title-input"
+      name="title"
+      placeholder="What needs to be done?"
+      aria-label="Task title"
+      autocomplete="off"
+      [(ngModel)]="newTitle"
+    />
+    <input
+      class="input"
+      name="description"
+      placeholder="Add details (optional)"
+      aria-label="Task description"
+      autocomplete="off"
+      [(ngModel)]="newDescription"
+    />
+    <button class="btn primary" type="submit" [disabled]="!newTitle().trim()">Add task</button>
+  </form>
+
+  @if (error()) {
+    <div class="alert" role="alert">
+      <span>{{ error() }}</span>
+      <div class="alert-actions">
+        <button class="btn ghost small" type="button" (click)="load()">Retry</button>
+        <button class="icon-btn" type="button" aria-label="Dismiss" (click)="error.set('')">✕</button>
+      </div>
+    </div>
+  }
+
+  <section class="card list">
+    <div class="toolbar">
+      <div class="filters" role="tablist" aria-label="Filter tasks">
+        @for (f of filters; track f.value) {
+          <button
+            type="button"
+            role="tab"
+            class="chip"
+            [class.active]="filter() === f.value"
+            [attr.aria-selected]="filter() === f.value"
+            (click)="filter.set(f.value)"
+          >
+            {{ f.label }}
+          </button>
+        }
+      </div>
+      <button class="btn ghost small" type="button" [disabled]="!doneCount()" (click)="clearCompleted()">
+        Clear completed
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading tasks…</p>
+      </div>
+    } @else {
+      <ul class="tasks">
+        @for (task of visibleTasks(); track task.id) {
+          <li class="task" [class.done]="task.done">
+            @if (editingId() === task.id) {
+              <form class="edit" (ngSubmit)="saveEdit(task)" (keydown.escape)="cancelEdit()">
+                <input #editInput class="input" name="editTitle" aria-label="Edit title" [(ngModel)]="editTitle" />
+                <input class="input" name="editDescription" aria-label="Edit description" placeholder="Details (optional)" [(ngModel)]="editDescription" />
+                <div class="edit-actions">
+                  <button class="btn primary small" type="submit" [disabled]="!editTitle().trim()">Save</button>
+                  <button class="btn ghost small" type="button" (click)="cancelEdit()">Cancel</button>
+                </div>
+              </form>
+            } @else {
+              <label class="check">
+                <input type="checkbox" [checked]="task.done" (change)="toggle(task)" [attr.aria-label]="'Mark ' + task.title + ' as done'" />
+                <span class="checkmark" aria-hidden="true"></span>
+              </label>
+              <div class="text" (dblclick)="startEdit(task)">
+                <span class="title">{{ task.title }}</span>
+                @if (task.description) {
+                  <span class="description">{{ task.description }}</span>
+                }
+              </div>
+              <div class="actions">
+                <button class="icon-btn" type="button" title="Edit" [attr.aria-label]="'Edit ' + task.title" (click)="startEdit(task)">✎</button>
+                <button class="icon-btn danger" type="button" title="Delete" [attr.aria-label]="'Delete ' + task.title" (click)="remove(task)">🗑</button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="state">
+            <p class="empty-title">
+              @switch (filter()) {
+                @case ('active') { Nothing left to do 🎉 }
+                @case ('done') { No completed tasks yet }
+                @default { No tasks yet }
+              }
+            </p>
+            <p class="muted">
+              @if (filter() === 'all') { Add your first task above. } @else { Try another filter. }
+            </p>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <footer class="hint">Tip: double-click a task to edit it · Esc cancels</footer>
+</main>
